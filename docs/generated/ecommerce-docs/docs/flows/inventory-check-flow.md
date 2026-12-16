@@ -30,11 +30,14 @@ title: "Inventory Stock Check"
 ## Sequence Diagram
 ```mermaid
 sequenceDiagram
-    Admin ->> API Gateway: Admin requests inventory status
-    API Gateway ->> Inventory Service: Route to inventory service
+    Admin ->> Load Balancer: Admin requests inventory status
+    Load Balancer ->> API Gateway 1: Load balancer routes request to API Gateway 1
+    API Gateway 1 ->> Inventory Service: Route to inventory service
     Inventory Service ->> Inventory Database: Query current stock levels
     Inventory Database -->> Inventory Service: Return stock data
-    Inventory Service -->> API Gateway: Return inventory report
+    Inventory Service -->> API Gateway 1: Return inventory report to API Gateway 1
+    API Gateway 1 -->> Load Balancer: Return report to the load balancer
+    Load Balancer -->> Admin: Return inventory report to Admin
 ```
 
 

@@ -47,6 +47,21 @@ title: "Order Service"
             <td>order-service.internal</td>
             <td>8443</td>
         </tr>
+        <tr>
+            <td>order-service-order-db-write</td>
+            <td>order-database-primary.internal</td>
+            <td>5432</td>
+        </tr>
+        <tr>
+            <td>order-service-order-db-read</td>
+            <td>order-database-replica.internal</td>
+            <td>5432</td>
+        </tr>
+        <tr>
+            <td>order-service-order-publisher</td>
+            <td>rabbitmq.internal</td>
+            <td>5672</td>
+        </tr>
         </tbody>
     </table>
 </div>
@@ -56,15 +71,66 @@ title: "Order Service"
 graph TD;
 order-service["Order Service"]:::highlight;
 ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> order-service["Order Service"];
-api-gateway["API Gateway"] -- Connects --> order-service["Order Service"];
-order-service["Order Service"] -- Connects --> payment-service["Payment Service"];
-order-service["Order Service"] -- Connects --> order-database["Order Database"];
+api-gateway-1["API Gateway 1"] -- Connects --> order-service["Order Service"];
+api-gateway-2["API Gateway 2"] -- Connects --> order-service["Order Service"];
+order-service["Order Service"] -- Connects --> order-queue["Order Queue"];
+order-service["Order Service"] -- Connects --> order-database-primary["Order Database Primary"];
+order-service["Order Service"] -- Connects --> order-database-replica["Order Database Replica"];
 order-service["Order Service"] -- Connects --> inventory-service["Inventory Service"];
 classDef highlight fill:#f2bbae;
 ```
 
 ## Controls
-_No controls defined._
+### Circuit Breaker
+
+Failure isolation thresholds
+
+<div class="table-container">
+    <table>
+        <thead>
+        <tr>
+            <th>Key</th>
+            <th>Value</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td><b>RES 003</b></td>
+            <td>
+                <table class="nested-table">
+                        <tbody>
+                        <tr>
+                            <td><b>Requirement Url</b></td>
+                            <td>
+                                https://calm.finos.org/release/1.3/meta/control-requirement.json
+                                    </td>
+                        </tr>
+                        <tr>
+                            <td><b>Control Id</b></td>
+                            <td>
+                                RES-003
+                                    </td>
+                        </tr>
+                        <tr>
+                            <td><b>Name</b></td>
+                            <td>
+                                Circuit breaking
+                                    </td>
+                        </tr>
+                        <tr>
+                            <td><b>Description</b></td>
+                            <td>
+                                Open the circuit after 5 consecutive failures and retry after 30 seconds
+                                    </td>
+                        </tr>
+                        </tbody>
+                    </table>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
 
 ## Metadata
 <div class="table-container">

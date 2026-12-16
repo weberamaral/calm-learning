@@ -38,7 +38,7 @@ title: "Admin"
 ```mermaid
 graph TD;
 admin["Admin"]:::highlight;
-admin["Admin"] -- Interacts --> api-gateway["API Gateway"];
+admin["Admin"] -- Interacts --> load-balancer["Load Balancer"];
 classDef highlight fill:#f2bbae;
 ```
 

@@ -47,6 +47,11 @@ title: "Payment Service"
             <td>payment-service.internal</td>
             <td>8443</td>
         </tr>
+        <tr>
+            <td>payment-service-order-consumer</td>
+            <td>rabbitmq.internal</td>
+            <td>5672</td>
+        </tr>
         </tbody>
     </table>
 </div>
@@ -56,7 +61,7 @@ title: "Payment Service"
 graph TD;
 payment-service["Payment Service"]:::highlight;
 ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> payment-service["Payment Service"];
-order-service["Order Service"] -- Connects --> payment-service["Payment Service"];
+order-queue["Order Queue"] -- Connects --> payment-service["Payment Service"];
 classDef highlight fill:#f2bbae;
 ```
 

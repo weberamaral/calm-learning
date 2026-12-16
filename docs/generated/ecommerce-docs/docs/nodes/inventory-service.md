@@ -56,7 +56,8 @@ title: "Inventory Service"
 graph TD;
 inventory-service["Inventory Service"]:::highlight;
 ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> inventory-service["Inventory Service"];
-api-gateway["API Gateway"] -- Connects --> inventory-service["Inventory Service"];
+api-gateway-1["API Gateway 1"] -- Connects --> inventory-service["Inventory Service"];
+api-gateway-2["API Gateway 2"] -- Connects --> inventory-service["Inventory Service"];
 order-service["Order Service"] -- Connects --> inventory-service["Inventory Service"];
 inventory-service["Inventory Service"] -- Connects --> inventory-database["Inventory Database"];
 classDef highlight fill:#f2bbae;

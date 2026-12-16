@@ -38,7 +38,7 @@ title: "Customer"
 ```mermaid
 graph TD;
 customer["Customer"]:::highlight;
-customer["Customer"] -- Interacts --> api-gateway["API Gateway"];
+customer["Customer"] -- Interacts --> load-balancer["Load Balancer"];
 classDef highlight fill:#f2bbae;
 ```
 

@@ -38,11 +38,14 @@ title: "E-Commerce Platform"
 ```mermaid
 graph TD;
 ecommerce-platform-system["E-Commerce Platform"]:::highlight;
-ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> api-gateway["API Gateway"];
+ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> load-balancer["Load Balancer"];
+ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> api-gateway-1["API Gateway 1"];
+ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> api-gateway-2["API Gateway 2"];
 ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> order-service["Order Service"];
 ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> inventory-service["Inventory Service"];
 ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> payment-service["Payment Service"];
-ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> order-database["Order Database"];
+ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> message-broker["RabbitMQ Message Broker"];
+ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> order-database-cluster["Order Database Cluster"];
 ecommerce-platform-system["E-Commerce Platform"] -- Composed Of --> inventory-database["Inventory Database"];
 classDef highlight fill:#f2bbae;
 ```

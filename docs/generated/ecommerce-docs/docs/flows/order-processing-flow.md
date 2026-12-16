@@ -21,7 +21,7 @@ title: "Customer Order Processing"
         </tr>
         <tr>
             <th>Description</th>
-            <td>End-to-end flow from customer placing an order to payment confirmation</td>
+            <td>End-to-end flow from customer placing an order to queued payment processing</td>
         </tr>
         </tbody>
     </table>
@@ -30,9 +30,11 @@ title: "Customer Order Processing"
 ## Sequence Diagram
 ```mermaid
 sequenceDiagram
-    Customer ->> API Gateway: Customer submits order via web interface
-    API Gateway ->> Order Service: API Gateway routes order to Order Service
-    Order Service ->> Payment Service: Order Service initiates payment processing
+    Customer ->> Load Balancer: Customer submits order via web interface
+    Load Balancer ->> API Gateway 1: Load balancer routes the order request to API Gateway 1
+    API Gateway 1 ->> Order Service: API Gateway 1 routes order to Order Service
+    Order Service ->> Order Queue: Order Service publishes an order message to the queue
+    Order Queue ->> Payment Service: Payment Service consumes the queued order for processing
 ```
 
 

@@ -17,7 +17,7 @@ title: "Order Service Connects To Order Database"
         </tr>
         <tr>
             <th>Description</th>
-            <td>Stores and retrieves order details in.</td>
+            <td>Writes order records to the primary database.</td>
         </tr>
         </tbody>
     </table>
@@ -26,7 +26,7 @@ title: "Order Service Connects To Order Database"
 ## Related Nodes
 ```mermaid
 graph TD;
-order-service["Order Service"] -- Connects --> order-database["Order Database"];
+order-service["Order Service"] -- Connects --> order-database-primary["Order Database Primary"];
 classDef highlight fill:#f2bbae;
 ```
 
@@ -50,6 +50,10 @@ _No controls defined._
         <tr>
             <th>Monitoring</th>
             <td>true</td>
+        </tr>
+        <tr>
+            <th>Operation</th>
+            <td>write</td>
         </tr>
         </tbody>
     </table>

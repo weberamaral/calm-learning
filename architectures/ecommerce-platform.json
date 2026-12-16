@@ -52,13 +52,26 @@
           }
         }
       ]
+    },
+    "high-availability": {
+      "description": "System-wide uptime requirement",
+      "requirements": [
+        {
+          "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+          "config": {
+            "control-id": "RES-001",
+            "name": "High availability",
+            "description": "The platform targets 99.9% uptime"
+          }
+        }
+      ]
     }
   },
   "flows": [
     {
       "unique-id": "order-processing-flow",
       "name": "Customer Order Processing",
-      "description": "End-to-end flow from customer placing an order to payment confirmation",
+      "description": "End-to-end flow from customer placing an order to queued payment processing",
       "controls": {
         "audit": {
           "description": "All order processing steps must be logged for audit compliance",
@@ -76,21 +89,33 @@
       },
       "transitions": [
         {
-          "relationship-unique-id": "customer-interacts-with-api-gateway",
+          "relationship-unique-id": "customer-interacts-with-load-balancer",
           "sequence-number": 1,
           "description": "Customer submits order via web interface",
           "direction": "source-to-destination"
         },
         {
-          "relationship-unique-id": "api-gateway-connects-to-order-service",
+          "relationship-unique-id": "load-balancer-connects-to-api-gateway-1",
           "sequence-number": 2,
-          "description": "API Gateway routes order to Order Service",
+          "description": "Load balancer routes the order request to API Gateway 1",
           "direction": "source-to-destination"
         },
         {
-          "relationship-unique-id": "order-service-connects-to-payment-service",
+          "relationship-unique-id": "api-gateway-1-connects-to-order-service",
           "sequence-number": 3,
-          "description": "Order Service initiates payment processing",
+          "description": "API Gateway 1 routes order to Order Service",
+          "direction": "source-to-destination"
+        },
+        {
+          "relationship-unique-id": "order-service-publishes-to-order-queue",
+          "sequence-number": 4,
+          "description": "Order Service publishes an order message to the queue",
+          "direction": "source-to-destination"
+        },
+        {
+          "relationship-unique-id": "order-queue-delivers-to-payment-service",
+          "sequence-number": 5,
+          "description": "Payment Service consumes the queued order for processing",
           "direction": "source-to-destination"
         }
       ]
@@ -101,33 +126,51 @@
       "description": "Admin checks and updates inventory stock levels",
       "transitions": [
         {
-          "relationship-unique-id": "admin-interacts-with-api-gateway",
+          "relationship-unique-id": "admin-interacts-with-load-balancer",
           "sequence-number": 1,
           "description": "Admin requests inventory status",
           "direction": "source-to-destination"
         },
         {
-          "relationship-unique-id": "api-gateway-connects-to-inventory-service",
+          "relationship-unique-id": "load-balancer-connects-to-api-gateway-1",
           "sequence-number": 2,
+          "description": "Load balancer routes request to API Gateway 1",
+          "direction": "source-to-destination"
+        },
+        {
+          "relationship-unique-id": "api-gateway-1-connects-to-inventory-service",
+          "sequence-number": 3,
           "description": "Route to inventory service",
           "direction": "source-to-destination"
         },
         {
           "relationship-unique-id": "inventory-service-connects-to-inventory-database",
-          "sequence-number": 3,
+          "sequence-number": 4,
           "description": "Query current stock levels",
           "direction": "source-to-destination"
         },
         {
           "relationship-unique-id": "inventory-service-connects-to-inventory-database",
-          "sequence-number": 4,
+          "sequence-number": 5,
           "description": "Return stock data",
           "direction": "destination-to-source"
         },
         {
-          "relationship-unique-id": "api-gateway-connects-to-inventory-service",
-          "sequence-number": 5,
-          "description": "Return inventory report",
+          "relationship-unique-id": "api-gateway-1-connects-to-inventory-service",
+          "sequence-number": 6,
+          "description": "Return inventory report to API Gateway 1",
+          "direction": "destination-to-source"
+        },
+        {
+          "relationship-unique-id": "load-balancer-connects-to-api-gateway-1",
+          "sequence-number": 7,
+          "description": "Return report to the load balancer",
+          "direction": "destination-to-source"
+        },
+        {
+          "relationship-unique-id": "admin-interacts-with-load-balancer",
+          "sequence-number": 8,
+          "description": "Return inventory report to Admin",
           "direction": "destination-to-source"
         }
       ]
@@ -157,15 +200,56 @@
       }
     },
     {
-      "unique-id": "api-gateway",
+      "unique-id": "load-balancer",
       "node-type": "service",
-      "name": "API Gateway",
-      "description": "Routes customer and administrator requests to platform services.",
+      "name": "Load Balancer",
+      "description": "Provides the highly available public entry point and distributes requests across API Gateway instances.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/load-balancer",
+        "deployment-type": "managed-load-balancer",
+        "sla-tier": "tier-1",
+        "high-availability": true,
+        "availability-mode": "multi-zone",
+        "health-checks": true
+      },
+      "interfaces": [
+        {
+          "unique-id": "load-balancer-public-https",
+          "protocol": "HTTPS",
+          "host": "api.ecommerce.example.com",
+          "port": 443,
+          "path": "/api/v1"
+        },
+        {
+          "unique-id": "load-balancer-to-api-gateway-1",
+          "protocol": "HTTPS",
+          "host": "api-gateway-1.internal",
+          "port": 8443,
+          "path": "/api/v1"
+        },
+        {
+          "unique-id": "load-balancer-to-api-gateway-2",
+          "protocol": "HTTPS",
+          "host": "api-gateway-2.internal",
+          "port": 8443,
+          "path": "/api/v1"
+        }
+      ]
+    },
+    {
+      "unique-id": "api-gateway-1",
+      "node-type": "service",
+      "name": "API Gateway 1",
+      "description": "Routes requests from the load balancer to platform services.",
       "metadata": {
         "owner": "E-Commerce Platform Team",
         "repository": "https://example.com/ecommerce-platform/api-gateway",
         "deployment-type": "container",
-        "sla-tier": "tier-1"
+        "sla-tier": "tier-1",
+        "high-availability": true,
+        "availability-mode": "active-active",
+        "ha-group": "api-gateway-cluster"
       },
       "controls": {
         "performance": {
@@ -192,11 +276,86 @@
       },
       "interfaces": [
         {
-          "unique-id": "api-gateway-https",
+          "unique-id": "api-gateway-1-https",
           "protocol": "HTTPS",
-          "host": "api.ecommerce.example.com",
-          "port": 443,
+          "host": "api-gateway-1.internal",
+          "port": 8443,
           "path": "/api/v1"
+        },
+        {
+          "unique-id": "api-gateway-1-to-order-service",
+          "protocol": "HTTPS",
+          "host": "order-service.internal",
+          "port": 8443,
+          "path": "/orders"
+        },
+        {
+          "unique-id": "api-gateway-1-to-inventory-service",
+          "protocol": "HTTPS",
+          "host": "inventory-service.internal",
+          "port": 8443,
+          "path": "/inventory"
+        }
+      ]
+    },
+    {
+      "unique-id": "api-gateway-2",
+      "node-type": "service",
+      "name": "API Gateway 2",
+      "description": "Routes requests from the load balancer to platform services.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/api-gateway",
+        "deployment-type": "container",
+        "sla-tier": "tier-1",
+        "high-availability": true,
+        "availability-mode": "active-active",
+        "ha-group": "api-gateway-cluster"
+      },
+      "controls": {
+        "performance": {
+          "description": "API Gateway rate limiting and caching requirements",
+          "requirements": [
+            {
+              "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+              "config": {
+                "control-id": "PERF-003",
+                "name": "Rate limiting",
+                "description": "Limit each client to 100 requests per second"
+              }
+            },
+            {
+              "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+              "config": {
+                "control-id": "PERF-004",
+                "name": "Caching",
+                "description": "Use a default TTL of 300 seconds and private cache control"
+              }
+            }
+          ]
+        }
+      },
+      "interfaces": [
+        {
+          "unique-id": "api-gateway-2-https",
+          "protocol": "HTTPS",
+          "host": "api-gateway-2.internal",
+          "port": 8443,
+          "path": "/api/v1"
+        },
+        {
+          "unique-id": "api-gateway-2-to-order-service",
+          "protocol": "HTTPS",
+          "host": "order-service.internal",
+          "port": 8443,
+          "path": "/orders"
+        },
+        {
+          "unique-id": "api-gateway-2-to-inventory-service",
+          "protocol": "HTTPS",
+          "host": "inventory-service.internal",
+          "port": 8443,
+          "path": "/inventory"
         }
       ]
     },
@@ -211,6 +370,21 @@
         "deployment-type": "container",
         "sla-tier": "tier-1"
       },
+      "controls": {
+        "circuit-breaker": {
+          "description": "Failure isolation thresholds",
+          "requirements": [
+            {
+              "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+              "config": {
+                "control-id": "RES-003",
+                "name": "Circuit breaking",
+                "description": "Open the circuit after 5 consecutive failures and retry after 30 seconds"
+              }
+            }
+          ]
+        }
+      },
       "interfaces": [
         {
           "unique-id": "order-service-api",
@@ -218,6 +392,27 @@
           "host": "order-service.internal",
           "port": 8443,
           "path": "/orders"
+        },
+        {
+          "unique-id": "order-service-order-db-write",
+          "protocol": "JDBC",
+          "host": "order-database-primary.internal",
+          "port": 5432,
+          "database": "orders"
+        },
+        {
+          "unique-id": "order-service-order-db-read",
+          "protocol": "JDBC",
+          "host": "order-database-replica.internal",
+          "port": 5432,
+          "database": "orders"
+        },
+        {
+          "unique-id": "order-service-order-publisher",
+          "protocol": "AMQP",
+          "host": "rabbitmq.internal",
+          "port": 5672,
+          "queue": "orders"
         }
       ]
     },
@@ -275,28 +470,133 @@
           "host": "payment-service.internal",
           "port": 8443,
           "path": "/payments"
+        },
+        {
+          "unique-id": "payment-service-order-consumer",
+          "protocol": "AMQP",
+          "host": "rabbitmq.internal",
+          "port": 5672,
+          "queue": "orders"
         }
       ]
     },
     {
-      "unique-id": "order-database",
-      "node-type": "database",
-      "name": "Order Database",
-      "description": "Stores order details and order processing status.",
+      "unique-id": "message-broker",
+      "node-type": "system",
+      "name": "RabbitMQ Message Broker",
+      "description": "RabbitMQ broker that buffers order messages for asynchronous payment processing.",
       "metadata": {
         "owner": "E-Commerce Platform Team",
-        "repository": "https://example.com/ecommerce-platform/order-database",
-        "deployment-type": "managed-database"
+        "deployment-type": "message-broker",
+        "product": "RabbitMQ",
+        "version": "3.12+",
+        "adr": "docs/adr/0001-use-message-queue-for-async-processing.md"
       },
       "interfaces": [
         {
-          "unique-id": "order-database-jdbc",
+          "unique-id": "message-broker-amqp",
+          "protocol": "AMQP",
+          "host": "rabbitmq.internal",
+          "port": 5672
+        }
+      ]
+    },
+    {
+      "unique-id": "order-queue",
+      "node-type": "message-queue",
+      "name": "Order Queue",
+      "description": "Durable queue that stores order messages until the Payment Service can consume them.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "deployment-type": "broker-queue",
+        "message-format": "JSON",
+        "delivery-mode": "persistent",
+        "acknowledgements": true,
+        "adr": "docs/adr/0001-use-message-queue-for-async-processing.md"
+      },
+      "interfaces": [
+        {
+          "unique-id": "order-queue-amqp",
+          "protocol": "AMQP",
+          "host": "rabbitmq.internal",
+          "port": 5672,
+          "queue": "orders"
+        }
+      ]
+    },
+    {
+      "unique-id": "order-database-primary",
+      "node-type": "database",
+      "name": "Order Database Primary",
+      "description": "Primary writable database storing order details and processing status.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/order-database",
+        "deployment-type": "managed-database",
+        "role": "primary",
+        "replication-mode": "async",
+        "access-mode": "read-write"
+      },
+      "interfaces": [
+        {
+          "unique-id": "order-database-primary-jdbc",
           "protocol": "JDBC",
-          "host": "order-database.internal",
+          "host": "order-database-primary.internal",
           "port": 5432,
           "database": "orders"
         }
       ]
+    },
+    {
+      "unique-id": "order-database-replica",
+      "node-type": "database",
+      "name": "Order Database Replica",
+      "description": "Asynchronously replicated read-only copy of the primary order database.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/order-database",
+        "deployment-type": "managed-database",
+        "role": "replica",
+        "replication-mode": "async",
+        "access-mode": "read-only"
+      },
+      "interfaces": [
+        {
+          "unique-id": "order-database-replica-jdbc",
+          "protocol": "JDBC",
+          "host": "order-database-replica.internal",
+          "port": 5432,
+          "database": "orders"
+        }
+      ]
+    },
+    {
+      "unique-id": "order-database-cluster",
+      "node-type": "system",
+      "name": "Order Database Cluster",
+      "description": "Logical grouping of the writable primary and asynchronous read replica.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "deployment-type": "managed-database-cluster",
+        "role": "logical-cluster",
+        "replication-mode": "async",
+        "high-availability": true
+      },
+      "controls": {
+        "failover": {
+          "description": "Database recovery targets",
+          "requirements": [
+            {
+              "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+              "config": {
+                "control-id": "RES-002",
+                "name": "Database failover",
+                "description": "Target a recovery time objective (RTO) of 60 seconds and a recovery point objective (RPO) of 5 seconds"
+              }
+            }
+          ]
+        }
+      }
     },
     {
       "unique-id": "inventory-database",
@@ -332,22 +632,22 @@
   ],
   "relationships": [
     {
-      "unique-id": "customer-interacts-with-api-gateway",
+      "unique-id": "customer-interacts-with-load-balancer",
       "description": "Submits orders and checks order status through.",
       "relationship-type": {
         "interacts": {
           "actor": "customer",
-          "nodes": ["api-gateway"]
+          "nodes": ["load-balancer"]
         }
       }
     },
     {
-      "unique-id": "admin-interacts-with-api-gateway",
+      "unique-id": "admin-interacts-with-load-balancer",
       "description": "Manages orders and platform operations through.",
       "relationship-type": {
         "interacts": {
           "actor": "admin",
-          "nodes": ["api-gateway"]
+          "nodes": ["load-balancer"]
         }
       }
     },
@@ -358,18 +658,83 @@
         "composed-of": {
           "container": "ecommerce-platform-system",
           "nodes": [
-            "api-gateway",
+            "load-balancer",
+            "api-gateway-1",
+            "api-gateway-2",
             "order-service",
             "inventory-service",
             "payment-service",
-            "order-database",
+            "message-broker",
+            "order-database-cluster",
             "inventory-database"
           ]
         }
       }
     },
     {
-      "unique-id": "api-gateway-connects-to-order-service",
+      "unique-id": "order-database-cluster-composed-of",
+      "description": "Groups the writable primary and asynchronous read replica.",
+      "relationship-type": {
+        "composed-of": {
+          "container": "order-database-cluster",
+          "nodes": ["order-database-primary", "order-database-replica"]
+        }
+      }
+    },
+    {
+      "unique-id": "message-broker-composed-of-order-queue",
+      "description": "The RabbitMQ broker hosts the durable order queue.",
+      "relationship-type": {
+        "composed-of": {
+          "container": "message-broker",
+          "nodes": ["order-queue"]
+        }
+      }
+    },
+    {
+      "unique-id": "load-balancer-connects-to-api-gateway-1",
+      "description": "Forwards requests to API Gateway 1 in the high-availability gateway pool.",
+      "metadata": {
+        "monitoring": true,
+        "high-availability": true,
+        "health-check": true
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "load-balancer",
+            "interfaces": ["load-balancer-to-api-gateway-1"]
+          },
+          "destination": {
+            "node": "api-gateway-1",
+            "interfaces": ["api-gateway-1-https"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "load-balancer-connects-to-api-gateway-2",
+      "description": "Forwards requests to API Gateway 2 in the high-availability gateway pool.",
+      "metadata": {
+        "monitoring": true,
+        "high-availability": true,
+        "health-check": true
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "load-balancer",
+            "interfaces": ["load-balancer-to-api-gateway-2"]
+          },
+          "destination": {
+            "node": "api-gateway-2",
+            "interfaces": ["api-gateway-2-https"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "api-gateway-1-connects-to-order-service",
       "description": "Routes order-related API requests to the order processing service.",
       "metadata": {
         "latency-sla": "< 100ms",
@@ -379,8 +744,8 @@
       "relationship-type": {
         "connects": {
           "source": {
-            "node": "api-gateway",
-            "interfaces": ["api-gateway-https"]
+            "node": "api-gateway-1",
+            "interfaces": ["api-gateway-1-to-order-service"]
           },
           "destination": {
             "node": "order-service",
@@ -390,7 +755,28 @@
       }
     },
     {
-      "unique-id": "api-gateway-connects-to-inventory-service",
+      "unique-id": "api-gateway-2-connects-to-order-service",
+      "description": "Routes order-related API requests to the order processing service.",
+      "metadata": {
+        "latency-sla": "< 100ms",
+        "monitoring": true,
+        "circuit-breaker": true
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "api-gateway-2",
+            "interfaces": ["api-gateway-2-to-order-service"]
+          },
+          "destination": {
+            "node": "order-service",
+            "interfaces": ["order-service-api"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "api-gateway-1-connects-to-inventory-service",
       "description": "Routes inventory API requests to the inventory management service.",
       "metadata": {
         "latency-sla": "< 100ms",
@@ -400,8 +786,8 @@
       "relationship-type": {
         "connects": {
           "source": {
-            "node": "api-gateway",
-            "interfaces": ["api-gateway-https"]
+            "node": "api-gateway-1",
+            "interfaces": ["api-gateway-1-to-inventory-service"]
           },
           "destination": {
             "node": "inventory-service",
@@ -411,42 +797,112 @@
       }
     },
     {
-      "unique-id": "order-service-connects-to-payment-service",
-      "description": "Requests payment authorization and processing from.",
+      "unique-id": "api-gateway-2-connects-to-inventory-service",
+      "description": "Routes inventory API requests to the inventory management service.",
       "metadata": {
-        "latency-sla": "< 500ms",
+        "latency-sla": "< 100ms",
         "monitoring": true,
         "circuit-breaker": true
       },
       "relationship-type": {
         "connects": {
           "source": {
+            "node": "api-gateway-2",
+            "interfaces": ["api-gateway-2-to-inventory-service"]
+          },
+          "destination": {
+            "node": "inventory-service",
+            "interfaces": ["inventory-service-api"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "order-service-publishes-to-order-queue",
+      "description": "Publishes order messages to the durable queue for asynchronous payment processing.",
+      "metadata": {
+        "monitoring": true,
+        "message-format": "JSON",
+        "delivery-mode": "persistent",
+        "acknowledgements": true,
+        "failure-isolation": "Orders remain queued while Payment Service is unavailable",
+        "adr": "docs/adr/0001-use-message-queue-for-async-processing.md"
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
             "node": "order-service",
-            "interfaces": ["order-service-api"]
+            "interfaces": ["order-service-order-publisher"]
+          },
+          "destination": {
+            "node": "order-queue",
+            "interfaces": ["order-queue-amqp"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "order-queue-delivers-to-payment-service",
+      "description": "Delivers queued order messages to the Payment Service consumer.",
+      "metadata": {
+        "monitoring": true,
+        "message-format": "JSON",
+        "acknowledgements": true,
+        "adr": "docs/adr/0001-use-message-queue-for-async-processing.md"
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "order-queue",
+            "interfaces": ["order-queue-amqp"]
           },
           "destination": {
             "node": "payment-service",
-            "interfaces": ["payment-service-api"]
+            "interfaces": ["payment-service-order-consumer"]
           }
         }
       }
     },
     {
       "unique-id": "order-service-connects-to-order-database",
-      "description": "Stores and retrieves order details in.",
+      "description": "Writes order records to the primary database.",
       "metadata": {
         "latency-sla": "< 50ms",
-        "monitoring": true
+        "monitoring": true,
+        "operation": "write"
       },
       "relationship-type": {
         "connects": {
           "source": {
             "node": "order-service",
-            "interfaces": ["order-service-api"]
+            "interfaces": ["order-service-order-db-write"]
           },
           "destination": {
-            "node": "order-database",
-            "interfaces": ["order-database-jdbc"]
+            "node": "order-database-primary",
+            "interfaces": ["order-database-primary-jdbc"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "order-service-connects-to-order-database-replica",
+      "description": "Reads order data from the asynchronous replica.",
+      "metadata": {
+        "latency-sla": "< 50ms",
+        "monitoring": true,
+        "operation": "read",
+        "replication-mode": "async",
+        "read-consistency": "eventual"
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "order-service",
+            "interfaces": ["order-service-order-db-read"]
+          },
+          "destination": {
+            "node": "order-database-replica",
+            "interfaces": ["order-database-replica-jdbc"]
           }
         }
       }

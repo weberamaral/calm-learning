@@ -31,24 +31,42 @@ classDef highlight fill:#fdf7ec,stroke:#f0c060,stroke-width:1px,color:#000000;
 
         subgraph ecommerce-platform-system["E-Commerce Platform"]
         direction TB
-            api-gateway["API Gateway"]:::node
+            api-gateway-1["API Gateway 1"]:::node
+            api-gateway-2["API Gateway 2"]:::node
             inventory-database["Inventory Database"]:::node
             inventory-service["Inventory Service"]:::node
-            order-database["Order Database"]:::node
+            load-balancer["Load Balancer"]:::node
             order-service["Order Service"]:::node
             payment-service["Payment Service"]:::node
+                subgraph order-database-cluster["Order Database Cluster"]
+                direction TB
+                    order-database-primary["Order Database Primary"]:::node
+                    order-database-replica["Order Database Replica"]:::node
+                end
+                class order-database-cluster boundary
+                subgraph message-broker["RabbitMQ Message Broker"]
+                direction TB
+                    order-queue["Order Queue"]:::node
+                end
+                class message-broker boundary
         end
         class ecommerce-platform-system boundary
 
     admin["Admin"]:::node
     customer["Customer"]:::node
 
-    customer -->|"Submits orders and checks order status through."| api-gateway
-    admin -->|"Manages orders and platform operations through."| api-gateway
-    api-gateway -->|"Routes order-related API requests to the order processing service."| order-service
-    api-gateway -->|"Routes inventory API requests to the inventory management service."| inventory-service
-    order-service -->|"Requests payment authorization and processing from."| payment-service
-    order-service -->|"Stores and retrieves order details in."| order-database
+    customer -->|"Submits orders and checks order status through."| load-balancer
+    admin -->|"Manages orders and platform operations through."| load-balancer
+    load-balancer -->|"Forwards requests to API Gateway 1 in the high-availability gateway pool."| api-gateway-1
+    load-balancer -->|"Forwards requests to API Gateway 2 in the high-availability gateway pool."| api-gateway-2
+    api-gateway-1 -->|"Routes order-related API requests to the order processing service."| order-service
+    api-gateway-2 -->|"Routes order-related API requests to the order processing service."| order-service
+    api-gateway-1 -->|"Routes inventory API requests to the inventory management service."| inventory-service
+    api-gateway-2 -->|"Routes inventory API requests to the inventory management service."| inventory-service
+    order-service -->|"Publishes order messages to the durable queue for asynchronous payment processing."| order-queue
+    order-queue -->|"Delivers queued order messages to the Payment Service consumer."| payment-service
+    order-service -->|"Writes order records to the primary database."| order-database-primary
+    order-service -->|"Reads order data from the asynchronous replica."| order-database-replica
     order-service -->|"Checks product availability and reserves stock through."| inventory-service
     inventory-service -->|"Stores and retrieves stock and reservation data in."| inventory-database
 
@@ -59,22 +77,36 @@ classDef highlight fill:#fdf7ec,stroke:#f0c060,stroke-width:1px,color:#000000;
 ## Nodes
 - [Customer](nodes/customer.md)
 - [Admin](nodes/admin.md)
-- [API Gateway](nodes/api-gateway.md)
+- [Load Balancer](nodes/load-balancer.md)
+- [API Gateway 1](nodes/api-gateway-1.md)
+- [API Gateway 2](nodes/api-gateway-2.md)
 - [Order Service](nodes/order-service.md)
 - [Inventory Service](nodes/inventory-service.md)
 - [Payment Service](nodes/payment-service.md)
-- [Order Database](nodes/order-database.md)
+- [RabbitMQ Message Broker](nodes/message-broker.md)
+- [Order Queue](nodes/order-queue.md)
+- [Order Database Primary](nodes/order-database-primary.md)
+- [Order Database Replica](nodes/order-database-replica.md)
+- [Order Database Cluster](nodes/order-database-cluster.md)
 - [Inventory Database](nodes/inventory-database.md)
 - [E-Commerce Platform](nodes/ecommerce-platform-system.md)
 
 ## Relationships
-- [Customer Interacts With Api Gateway](relationships/customer-interacts-with-api-gateway.md)
-- [Admin Interacts With Api Gateway](relationships/admin-interacts-with-api-gateway.md)
+- [Customer Interacts With Load Balancer](relationships/customer-interacts-with-load-balancer.md)
+- [Admin Interacts With Load Balancer](relationships/admin-interacts-with-load-balancer.md)
 - [Ecommerce Platform Composed Of](relationships/ecommerce-platform-composed-of.md)
-- [Api Gateway Connects To Order Service](relationships/api-gateway-connects-to-order-service.md)
-- [Api Gateway Connects To Inventory Service](relationships/api-gateway-connects-to-inventory-service.md)
-- [Order Service Connects To Payment Service](relationships/order-service-connects-to-payment-service.md)
+- [Order Database Cluster Composed Of](relationships/order-database-cluster-composed-of.md)
+- [Message Broker Composed Of Order Queue](relationships/message-broker-composed-of-order-queue.md)
+- [Load Balancer Connects To Api Gateway 1](relationships/load-balancer-connects-to-api-gateway-1.md)
+- [Load Balancer Connects To Api Gateway 2](relationships/load-balancer-connects-to-api-gateway-2.md)
+- [Api Gateway 1 Connects To Order Service](relationships/api-gateway-1-connects-to-order-service.md)
+- [Api Gateway 2 Connects To Order Service](relationships/api-gateway-2-connects-to-order-service.md)
+- [Api Gateway 1 Connects To Inventory Service](relationships/api-gateway-1-connects-to-inventory-service.md)
+- [Api Gateway 2 Connects To Inventory Service](relationships/api-gateway-2-connects-to-inventory-service.md)
+- [Order Service Publishes To Order Queue](relationships/order-service-publishes-to-order-queue.md)
+- [Order Queue Delivers To Payment Service](relationships/order-queue-delivers-to-payment-service.md)
 - [Order Service Connects To Order Database](relationships/order-service-connects-to-order-database.md)
+- [Order Service Connects To Order Database Replica](relationships/order-service-connects-to-order-database-replica.md)
 - [Order Service Connects To Inventory Service](relationships/order-service-connects-to-inventory-service.md)
 - [Inventory Service Connects To Inventory Database](relationships/inventory-service-connects-to-inventory-database.md)
 
