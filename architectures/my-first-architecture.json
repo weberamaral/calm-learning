@@ -1,0 +1,109 @@
+{
+  "$schema": "https://calm.finos.org/release/1.3/meta/calm.json",
+  "unique-id": "my-first-architecture",
+  "name": "My First Architecture",
+  "description": "A customer authentication service that validates user credentials and manages session tokens.",
+  "metadata": {
+    "owner": "CALM Learning Team",
+    "version": "1.0.0",
+    "created": "2026-12-14",
+    "description": "A demo architecture for customer authentication and session management.",
+    "tags": ["learning", "authentication", "demo"]
+  },
+  "nodes": [
+    {
+      "unique-id": "customer-authentication-service",
+      "node-type": "service",
+      "name": "Customer Authentication Service",
+      "description": "Validates customer credentials and manages session tokens.",
+      "metadata": {
+        "tech-owner": "Customer Authentication Team",
+        "repository": "https://example.com/customer-authentication-service",
+        "deployment-type": "container",
+        "sla-tier": "tier-1"
+      },
+      "interfaces": [
+        {
+          "unique-id": "customer-authentication-api",
+          "protocol": "HTTPS",
+          "host": "api.example.com",
+          "port": 443,
+          "path": "/api/v1"
+        }
+      ]
+    },
+    {
+      "unique-id": "customer-authentication-database",
+      "node-type": "database",
+      "name": "Customer Authentication Database",
+      "description": "Stores customer credential data and session token records for the authentication service.",
+      "interfaces": [
+        {
+          "unique-id": "customer-authentication-database-jdbc",
+          "protocol": "JDBC",
+          "host": "db.example.com",
+          "port": 5432,
+          "database": "customer_authentication"
+        }
+      ]
+    },
+    {
+      "unique-id": "customer",
+      "node-type": "actor",
+      "name": "Customer",
+      "description": "End user who uses the customer authentication service to authenticate and manage a session."
+    },
+    {
+      "unique-id": "customer-authentication-system",
+      "node-type": "system",
+      "name": "Customer Authentication System",
+      "description": "System providing customer authentication and session management through its service and database."
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "customer-interacts-with-authentication-service",
+      "description": "Submits credentials to and receives authentication and session responses from.",
+      "relationship-type": {
+        "interacts": {
+          "actor": "customer",
+          "nodes": ["customer-authentication-service"]
+        }
+      }
+    },
+    {
+      "unique-id": "customer-authentication-system-composed-of",
+      "description": "Groups the authentication service and its database as one system.",
+      "relationship-type": {
+        "composed-of": {
+          "container": "customer-authentication-system",
+          "nodes": [
+            "customer-authentication-service",
+            "customer-authentication-database"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "customer-authentication-service-connects-to-database",
+      "description": "Reads and writes customer credentials and session token data in.",
+      "metadata": {
+        "latency-sla": "< 100ms",
+        "monitoring": true,
+        "circuit-breaker": true
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "customer-authentication-service",
+            "interfaces": ["customer-authentication-api"]
+          },
+          "destination": {
+            "node": "customer-authentication-database",
+            "interfaces": ["customer-authentication-database-jdbc"]
+          }
+        }
+      }
+    }
+  ]
+}

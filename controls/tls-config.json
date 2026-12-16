@@ -1,0 +1,7 @@
+{
+  "$id": "controls/tls-config.json",
+  "$schema": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+  "control-id": "SEC-002",
+  "name": "TLS minimum version",
+  "description": "All external connections use TLS 1.3 or later"
+}

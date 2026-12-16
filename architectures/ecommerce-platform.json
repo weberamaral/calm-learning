@@ -1,0 +1,413 @@
+{
+  "$schema": "https://calm.finos.org/release/1.3/meta/calm.json",
+  "unique-id": "ecommerce-platform",
+  "name": "E-Commerce Platform",
+  "description": "A microservices-based e-commerce platform for processing orders.",
+  "metadata": {
+    "owner": "weberamaral@outlook.com",
+    "version": "1.0.0",
+    "created": "2026-12-14",
+    "description": "E-commerce order processing platform",
+    "tags": ["ecommerce", "microservices", "orders"]
+  },
+  "controls": {
+    "security": {
+      "description": "Data encryption and secure communication requirements",
+      "requirements": [
+        {
+          "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+          "config": {
+            "control-id": "SEC-001",
+            "name": "Encryption at rest",
+            "description": "All data stores use AES-256 encryption at rest"
+          }
+        },
+        {
+          "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+          "config-url": "controls/tls-config.json"
+        }
+      ]
+    },
+    "performance": {
+      "description": "System-wide performance and scalability requirements",
+      "requirements": [
+        {
+          "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+          "config": {
+            "control-id": "PERF-001",
+            "name": "Response time",
+            "description": "Response latency is at most 200 ms at p99 and 100 ms at p95"
+          }
+        },
+        {
+          "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+          "config": {
+            "control-id": "PERF-002",
+            "name": "Availability",
+            "description": "The platform targets 99.9% availability"
+          }
+        }
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "unique-id": "customer",
+      "node-type": "actor",
+      "name": "Customer",
+      "description": "A shopper who places and tracks orders.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/customer",
+        "deployment-type": "external-human"
+      }
+    },
+    {
+      "unique-id": "admin",
+      "node-type": "actor",
+      "name": "Admin",
+      "description": "An administrator who manages orders and platform operations.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/admin",
+        "deployment-type": "external-human"
+      }
+    },
+    {
+      "unique-id": "api-gateway",
+      "node-type": "service",
+      "name": "API Gateway",
+      "description": "Routes customer and administrator requests to platform services.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/api-gateway",
+        "deployment-type": "container",
+        "sla-tier": "tier-1"
+      },
+      "controls": {
+        "performance": {
+          "description": "API Gateway rate limiting and caching requirements",
+          "requirements": [
+            {
+              "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+              "config": {
+                "control-id": "PERF-003",
+                "name": "Rate limiting",
+                "description": "Limit each client to 100 requests per second"
+              }
+            },
+            {
+              "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+              "config": {
+                "control-id": "PERF-004",
+                "name": "Caching",
+                "description": "Use a default TTL of 300 seconds and private cache control"
+              }
+            }
+          ]
+        }
+      },
+      "interfaces": [
+        {
+          "unique-id": "api-gateway-https",
+          "protocol": "HTTPS",
+          "host": "api.ecommerce.example.com",
+          "port": 443,
+          "path": "/api/v1"
+        }
+      ]
+    },
+    {
+      "unique-id": "order-service",
+      "node-type": "service",
+      "name": "Order Service",
+      "description": "Creates orders and coordinates inventory reservation and payment processing.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/order-service",
+        "deployment-type": "container",
+        "sla-tier": "tier-1"
+      },
+      "interfaces": [
+        {
+          "unique-id": "order-service-api",
+          "protocol": "HTTPS",
+          "host": "order-service.internal",
+          "port": 8443,
+          "path": "/orders"
+        }
+      ]
+    },
+    {
+      "unique-id": "inventory-service",
+      "node-type": "service",
+      "name": "Inventory Service",
+      "description": "Checks product availability and manages inventory reservations.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/inventory-service",
+        "deployment-type": "container",
+        "sla-tier": "tier-1"
+      },
+      "interfaces": [
+        {
+          "unique-id": "inventory-service-api",
+          "protocol": "HTTPS",
+          "host": "inventory-service.internal",
+          "port": 8443,
+          "path": "/inventory"
+        }
+      ]
+    },
+    {
+      "unique-id": "payment-service",
+      "node-type": "service",
+      "name": "Payment Service",
+      "description": "Authorizes and records payments for customer orders.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/payment-service",
+        "deployment-type": "container",
+        "sla-tier": "tier-1"
+      },
+      "controls": {
+        "compliance": {
+          "description": "PCI-DSS compliance for payment processing",
+          "requirements": [
+            {
+              "requirement-url": "https://calm.finos.org/release/1.3/meta/control-requirement.json",
+              "config": {
+                "control-id": "COMP-001",
+                "name": "Payment compliance",
+                "description": "Payment processing must meet PCI-DSS v4.0 requirements"
+              }
+            }
+          ]
+        }
+      },
+      "interfaces": [
+        {
+          "unique-id": "payment-service-api",
+          "protocol": "HTTPS",
+          "host": "payment-service.internal",
+          "port": 8443,
+          "path": "/payments"
+        }
+      ]
+    },
+    {
+      "unique-id": "order-database",
+      "node-type": "database",
+      "name": "Order Database",
+      "description": "Stores order details and order processing status.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/order-database",
+        "deployment-type": "managed-database"
+      },
+      "interfaces": [
+        {
+          "unique-id": "order-database-jdbc",
+          "protocol": "JDBC",
+          "host": "order-database.internal",
+          "port": 5432,
+          "database": "orders"
+        }
+      ]
+    },
+    {
+      "unique-id": "inventory-database",
+      "node-type": "database",
+      "name": "Inventory Database",
+      "description": "Stores product stock levels and inventory reservation records.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform/inventory-database",
+        "deployment-type": "managed-database"
+      },
+      "interfaces": [
+        {
+          "unique-id": "inventory-database-jdbc",
+          "protocol": "JDBC",
+          "host": "inventory-database.internal",
+          "port": 5432,
+          "database": "inventory"
+        }
+      ]
+    },
+    {
+      "unique-id": "ecommerce-platform-system",
+      "node-type": "system",
+      "name": "E-Commerce Platform",
+      "description": "The logical platform containing the order-processing services and their databases.",
+      "metadata": {
+        "owner": "E-Commerce Platform Team",
+        "repository": "https://example.com/ecommerce-platform",
+        "deployment-type": "logical"
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "customer-interacts-with-api-gateway",
+      "description": "Submits orders and checks order status through.",
+      "relationship-type": {
+        "interacts": {
+          "actor": "customer",
+          "nodes": ["api-gateway"]
+        }
+      }
+    },
+    {
+      "unique-id": "admin-interacts-with-api-gateway",
+      "description": "Manages orders and platform operations through.",
+      "relationship-type": {
+        "interacts": {
+          "actor": "admin",
+          "nodes": ["api-gateway"]
+        }
+      }
+    },
+    {
+      "unique-id": "ecommerce-platform-composed-of",
+      "description": "Groups the services and databases that implement the e-commerce platform.",
+      "relationship-type": {
+        "composed-of": {
+          "container": "ecommerce-platform-system",
+          "nodes": [
+            "api-gateway",
+            "order-service",
+            "inventory-service",
+            "payment-service",
+            "order-database",
+            "inventory-database"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "api-gateway-connects-to-order-service",
+      "description": "Routes order-related API requests to the order processing service.",
+      "metadata": {
+        "latency-sla": "< 100ms",
+        "monitoring": true,
+        "circuit-breaker": true
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "api-gateway",
+            "interfaces": ["api-gateway-https"]
+          },
+          "destination": {
+            "node": "order-service",
+            "interfaces": ["order-service-api"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "api-gateway-connects-to-inventory-service",
+      "description": "Routes inventory API requests to the inventory management service.",
+      "metadata": {
+        "latency-sla": "< 100ms",
+        "monitoring": true,
+        "circuit-breaker": true
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "api-gateway",
+            "interfaces": ["api-gateway-https"]
+          },
+          "destination": {
+            "node": "inventory-service",
+            "interfaces": ["inventory-service-api"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "order-service-connects-to-payment-service",
+      "description": "Requests payment authorization and processing from.",
+      "metadata": {
+        "latency-sla": "< 500ms",
+        "monitoring": true,
+        "circuit-breaker": true
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "order-service",
+            "interfaces": ["order-service-api"]
+          },
+          "destination": {
+            "node": "payment-service",
+            "interfaces": ["payment-service-api"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "order-service-connects-to-order-database",
+      "description": "Stores and retrieves order details in.",
+      "metadata": {
+        "latency-sla": "< 50ms",
+        "monitoring": true
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "order-service",
+            "interfaces": ["order-service-api"]
+          },
+          "destination": {
+            "node": "order-database",
+            "interfaces": ["order-database-jdbc"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "order-service-connects-to-inventory-service",
+      "description": "Checks product availability and reserves stock through.",
+      "metadata": {
+        "latency-sla": "< 100ms",
+        "monitoring": true,
+        "circuit-breaker": true
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "order-service",
+            "interfaces": ["order-service-api"]
+          },
+          "destination": {
+            "node": "inventory-service",
+            "interfaces": ["inventory-service-api"]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "inventory-service-connects-to-inventory-database",
+      "description": "Stores and retrieves stock and reservation data in.",
+      "metadata": {
+        "latency-sla": "< 50ms",
+        "monitoring": true
+      },
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "inventory-service",
+            "interfaces": ["inventory-service-api"]
+          },
+          "destination": {
+            "node": "inventory-database",
+            "interfaces": ["inventory-database-jdbc"]
+          }
+        }
+      }
+    }
+  ]
+}
