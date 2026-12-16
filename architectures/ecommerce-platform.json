@@ -67,6 +67,14 @@
       ]
     }
   },
+  "monitoring": {
+    "grafana-dashboard": "https://grafana.example.com/d/ecommerce-overview",
+    "kibana-logs": "https://kibana.example.com/app/discover#/ecommerce-*",
+    "pagerduty-service": "https://pagerduty.example.com/services/ECOMMERCE",
+    "statuspage": "https://status.example.com",
+    "metrics-retention": "30 days",
+    "log-retention": "90 days"
+  },
   "flows": [
     {
       "unique-id": "order-processing-flow",
@@ -86,6 +94,12 @@
             }
           ]
         }
+      },
+      "metadata": {
+        "business-impact": "Customers cannot complete purchases - direct revenue loss",
+        "degraded-behavior": "Orders queue in message broker; processed when service recovers",
+        "customer-communication": "Display 'Order processing delayed' message",
+        "sla": "99.9% availability, 30s p99 latency"
       },
       "transitions": [
         {
@@ -124,6 +138,12 @@
       "unique-id": "inventory-check-flow",
       "name": "Inventory Stock Check",
       "description": "Admin checks and updates inventory stock levels",
+      "metadata": {
+        "business-impact": "Stock levels may be inaccurate - risk of overselling",
+        "degraded-behavior": "Fall back to cached inventory; flag orders for manual review",
+        "customer-communication": "Display 'Stock availability being confirmed'",
+        "sla": "99.5% availability, 500ms p99 latency"
+      },
       "transitions": [
         {
           "relationship-unique-id": "admin-interacts-with-load-balancer",
@@ -205,13 +225,24 @@
       "name": "Load Balancer",
       "description": "Provides the highly available public entry point and distributes requests across API Gateway instances.",
       "metadata": {
-        "owner": "E-Commerce Platform Team",
+        "owner": "platform-team",
         "repository": "https://example.com/ecommerce-platform/load-balancer",
         "deployment-type": "managed-load-balancer",
         "sla-tier": "tier-1",
         "high-availability": true,
         "availability-mode": "multi-zone",
-        "health-checks": true
+        "health-checks": true,
+        "oncall-slack": "#oncall-platform",
+        "health-endpoint": "/health",
+        "runbook": "https://runbooks.example.com/load-balancer",
+        "tier": "tier-1",
+        "dashboard": "https://grafana.example.com/d/ecommerce-load-balancer",
+        "log-query": "service.name:\"load-balancer\"",
+        "alerts": [
+          "Load Balancer Health Check Failed",
+          "Load Balancer 5xx Rate High"
+        ],
+        "dependencies": ["api-gateway-1", "api-gateway-2"]
       },
       "interfaces": [
         {
@@ -243,13 +274,21 @@
       "name": "API Gateway 1",
       "description": "Routes requests from the load balancer to platform services.",
       "metadata": {
-        "owner": "E-Commerce Platform Team",
+        "owner": "platform-team",
         "repository": "https://example.com/ecommerce-platform/api-gateway",
         "deployment-type": "container",
         "sla-tier": "tier-1",
         "high-availability": true,
         "availability-mode": "active-active",
-        "ha-group": "api-gateway-cluster"
+        "ha-group": "api-gateway-cluster",
+        "oncall-slack": "#oncall-platform",
+        "health-endpoint": "/health",
+        "runbook": "https://runbooks.example.com/api-gateway-1",
+        "tier": "tier-1",
+        "dashboard": "https://grafana.example.com/d/ecommerce-api-gateway-1",
+        "log-query": "service.name:\"api-gateway-1\"",
+        "alerts": ["API Gateway 1 Unhealthy", "API Gateway 1 5xx Rate High"],
+        "dependencies": ["load-balancer", "order-service", "inventory-service"]
       },
       "controls": {
         "performance": {
@@ -304,13 +343,21 @@
       "name": "API Gateway 2",
       "description": "Routes requests from the load balancer to platform services.",
       "metadata": {
-        "owner": "E-Commerce Platform Team",
+        "owner": "platform-team",
         "repository": "https://example.com/ecommerce-platform/api-gateway",
         "deployment-type": "container",
         "sla-tier": "tier-1",
         "high-availability": true,
         "availability-mode": "active-active",
-        "ha-group": "api-gateway-cluster"
+        "ha-group": "api-gateway-cluster",
+        "oncall-slack": "#oncall-platform",
+        "health-endpoint": "/health",
+        "runbook": "https://runbooks.example.com/api-gateway-2",
+        "tier": "tier-1",
+        "dashboard": "https://grafana.example.com/d/ecommerce-api-gateway-2",
+        "log-query": "service.name:\"api-gateway-2\"",
+        "alerts": ["API Gateway 2 Unhealthy", "API Gateway 2 5xx Rate High"],
+        "dependencies": ["load-balancer", "order-service", "inventory-service"]
       },
       "controls": {
         "performance": {
@@ -365,10 +412,53 @@
       "name": "Order Service",
       "description": "Creates orders and coordinates inventory reservation and payment processing.",
       "metadata": {
-        "owner": "E-Commerce Platform Team",
+        "owner": "orders-team",
         "repository": "https://example.com/ecommerce-platform/order-service",
         "deployment-type": "container",
-        "sla-tier": "tier-1"
+        "sla-tier": "tier-1",
+        "oncall-slack": "#oncall-orders",
+        "health-endpoint": "/health",
+        "runbook": "https://runbooks.example.com/order-service",
+        "tier": "tier-1",
+        "dashboard": "https://grafana.example.com/d/ecommerce-order-service",
+        "log-query": "service.name:\"order-service\"",
+        "alerts": [
+          "Order Service 5xx Rate High",
+          "Order Database Connection Pool Exhausted",
+          "Order Queue Publish Failures"
+        ],
+        "dependencies": [
+          "api-gateway-1",
+          "api-gateway-2",
+          "inventory-service",
+          "order-database-primary",
+          "order-database-replica",
+          "message-broker",
+          "order-queue"
+        ],
+        "failure-modes": [
+          {
+            "symptom": "HTTP 503 errors",
+            "likely-cause": "Database connection pool exhausted",
+            "check": "Check connection pool metrics in Grafana dashboard",
+            "remediation": "Scale up service replicas or increase pool size",
+            "escalation": "If persists > 5min, page DBA team"
+          },
+          {
+            "symptom": "High latency (>2s p99)",
+            "likely-cause": "Payment service degradation",
+            "check": "Check payment-service health and circuit breaker status",
+            "remediation": "Circuit breaker should open automatically; check fallback queue",
+            "escalation": "Contact payments-team if circuit breaker not triggering"
+          },
+          {
+            "symptom": "Order validation failures",
+            "likely-cause": "Inventory service returning stale data",
+            "check": "Verify inventory-service cache TTL and database replication lag",
+            "remediation": "Clear inventory cache; check replica sync status",
+            "escalation": "Contact platform-team for cache issues"
+          }
+        ]
       },
       "controls": {
         "circuit-breaker": {
@@ -422,10 +512,50 @@
       "name": "Inventory Service",
       "description": "Checks product availability and manages inventory reservations.",
       "metadata": {
-        "owner": "E-Commerce Platform Team",
+        "owner": "inventory-team",
         "repository": "https://example.com/ecommerce-platform/inventory-service",
         "deployment-type": "container",
-        "sla-tier": "tier-1"
+        "sla-tier": "tier-1",
+        "oncall-slack": "#oncall-inventory",
+        "health-endpoint": "/health",
+        "runbook": "https://runbooks.example.com/inventory-service",
+        "tier": "tier-1",
+        "dashboard": "https://grafana.example.com/d/ecommerce-inventory-service",
+        "log-query": "service.name:\"inventory-service\"",
+        "alerts": [
+          "Inventory Service Unhealthy",
+          "Inventory Database Connection Errors",
+          "Inventory Stock Staleness"
+        ],
+        "dependencies": [
+          "api-gateway-1",
+          "api-gateway-2",
+          "order-service",
+          "inventory-database"
+        ],
+        "failure-modes": [
+          {
+            "symptom": "HTTP 503 errors",
+            "likely-cause": "Inventory database unavailable or connection pool exhausted",
+            "check": "Check inventory database health and service connection pool metrics",
+            "remediation": "Restore database connectivity and recycle stale connections",
+            "escalation": "Page DBA team if database connectivity is not restored"
+          },
+          {
+            "symptom": "Incorrect or stale stock levels",
+            "likely-cause": "Inventory cache is stale or out of sync with the database",
+            "check": "Verify inventory cache TTL and compare cached values with database records",
+            "remediation": "Invalidate the affected cache entries and reconcile stock from the database",
+            "escalation": "Contact inventory-team if stock values remain inconsistent"
+          },
+          {
+            "symptom": "Order reservation conflicts",
+            "likely-cause": "Concurrent stock reservations are conflicting",
+            "check": "Review reservation conflicts, database locks, and transaction metrics",
+            "remediation": "Retry reservations idempotently and reconcile available stock",
+            "escalation": "Contact inventory-team if conflicts continue"
+          }
+        ]
       },
       "interfaces": [
         {
@@ -443,10 +573,45 @@
       "name": "Payment Service",
       "description": "Authorizes and records payments for customer orders.",
       "metadata": {
-        "owner": "E-Commerce Platform Team",
+        "owner": "payments-team",
         "repository": "https://example.com/ecommerce-platform/payment-service",
         "deployment-type": "container",
-        "sla-tier": "tier-1"
+        "sla-tier": "tier-1",
+        "oncall-slack": "#oncall-payments",
+        "health-endpoint": "/health",
+        "runbook": "https://runbooks.example.com/payment-service",
+        "tier": "tier-1",
+        "dashboard": "https://grafana.example.com/d/ecommerce-payment-service",
+        "log-query": "service.name:\"payment-service\"",
+        "alerts": [
+          "Payment Queue Backlog High",
+          "Payment Consumer Unavailable",
+          "Payment Processing Error Rate High"
+        ],
+        "dependencies": ["message-broker", "order-queue"],
+        "failure-modes": [
+          {
+            "symptom": "Payment queue backlog growing",
+            "likely-cause": "Payment consumers are unavailable or processing too slowly",
+            "check": "Check RabbitMQ order queue depth and active consumer count",
+            "remediation": "Restore consumer connections or scale payment consumers, then process the backlog",
+            "escalation": "Page payments-team if the backlog continues to grow"
+          },
+          {
+            "symptom": "Payment attempts timing out",
+            "likely-cause": "Downstream payment processor degradation",
+            "check": "Check processor health, request latency, and payment error rates",
+            "remediation": "Use bounded retries with backoff and route exhausted messages for investigation",
+            "escalation": "Contact payments-team if processor errors persist"
+          },
+          {
+            "symptom": "Duplicate charges",
+            "likely-cause": "Redelivered messages processed without effective idempotency",
+            "check": "Compare order IDs, payment idempotency keys, and payment records",
+            "remediation": "Reconcile duplicate transactions and enforce idempotent payment processing",
+            "escalation": "Page payments-team for duplicate customer charges"
+          }
+        ]
       },
       "controls": {
         "compliance": {
@@ -535,7 +700,10 @@
         "deployment-type": "managed-database",
         "role": "primary",
         "replication-mode": "async",
-        "access-mode": "read-write"
+        "access-mode": "read-write",
+        "backup-schedule": "Daily full backup at 02:00 UTC; continuous transaction-log backups",
+        "restore-time": "Target under 4 hours; confirm with DBA",
+        "dba-contact": "#oncall-dba"
       },
       "interfaces": [
         {
@@ -558,7 +726,10 @@
         "deployment-type": "managed-database",
         "role": "replica",
         "replication-mode": "async",
-        "access-mode": "read-only"
+        "access-mode": "read-only",
+        "backup-schedule": "Daily full backup at 02:00 UTC; continuous transaction-log backups",
+        "restore-time": "Target under 4 hours; confirm with DBA",
+        "dba-contact": "#oncall-dba"
       },
       "interfaces": [
         {
@@ -606,7 +777,10 @@
       "metadata": {
         "owner": "E-Commerce Platform Team",
         "repository": "https://example.com/ecommerce-platform/inventory-database",
-        "deployment-type": "managed-database"
+        "deployment-type": "managed-database",
+        "backup-schedule": "Daily full backup at 02:00 UTC; continuous transaction-log backups",
+        "restore-time": "Target under 4 hours; confirm with DBA",
+        "dba-contact": "#oncall-dba"
       },
       "interfaces": [
         {
