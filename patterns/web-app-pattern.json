@@ -1,0 +1,200 @@
+{
+  "$schema": "https://calm.finos.org/release/1.3/meta/calm.json",
+  "$id": "https://example.com/patterns/web-app-pattern.json",
+  "title": "Web Application Pattern",
+  "description": "A reusable three-tier web application architecture with a web frontend, API service, and application database.",
+  "type": "object",
+  "properties": {
+    "nodes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "prefixItems": [
+        {
+          "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/node",
+          "type": "object",
+          "properties": {
+            "unique-id": {
+              "const": "web-frontend"
+            },
+            "node-type": {
+              "const": "webclient"
+            },
+            "name": {
+              "const": "Web Frontend"
+            }
+          },
+          "required": ["unique-id", "node-type", "name"]
+        },
+        {
+          "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/node",
+          "type": "object",
+          "properties": {
+            "unique-id": {
+              "const": "api-service"
+            },
+            "node-type": {
+              "const": "service"
+            },
+            "name": {
+              "const": "API Service"
+            }
+          },
+          "required": ["unique-id", "node-type", "name"]
+        },
+        {
+          "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/node",
+          "type": "object",
+          "properties": {
+            "unique-id": {
+              "const": "app-database"
+            },
+            "node-type": {
+              "const": "database"
+            },
+            "name": {
+              "const": "Application Database"
+            }
+          },
+          "required": ["unique-id", "node-type", "name"]
+        }
+      ],
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/node",
+            "type": "object",
+            "properties": {
+              "unique-id": {
+                "const": "app-cache"
+              },
+              "node-type": {
+                "const": "database"
+              },
+              "name": {
+                "const": "Application Cache"
+              }
+            },
+            "required": ["unique-id", "node-type", "name"]
+          },
+          {
+            "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/node",
+            "type": "object",
+            "properties": {
+              "unique-id": {
+                "const": "message-queue"
+              },
+              "node-type": {
+                "const": "service"
+              },
+              "name": {
+                "const": "Message Queue"
+              }
+            },
+            "required": ["unique-id", "node-type", "name"]
+          }
+        ]
+      }
+    },
+    "relationships": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "prefixItems": [
+        {
+          "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/relationship",
+          "type": "object",
+          "properties": {
+            "unique-id": {
+              "const": "frontend-to-api"
+            },
+            "relationship-type": {
+              "const": {
+                "connects": {
+                  "source": {
+                    "node": "web-frontend"
+                  },
+                  "destination": {
+                    "node": "api-service"
+                  }
+                }
+              }
+            }
+          },
+          "required": ["unique-id", "relationship-type"]
+        },
+        {
+          "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/relationship",
+          "type": "object",
+          "properties": {
+            "unique-id": {
+              "const": "api-to-database"
+            },
+            "relationship-type": {
+              "const": {
+                "connects": {
+                  "source": {
+                    "node": "api-service"
+                  },
+                  "destination": {
+                    "node": "app-database"
+                  }
+                }
+              }
+            }
+          },
+          "required": ["unique-id", "relationship-type"]
+        }
+      ],
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/relationship",
+            "type": "object",
+            "properties": {
+              "unique-id": {
+                "const": "api-to-cache"
+              },
+              "relationship-type": {
+                "const": {
+                  "connects": {
+                    "source": {
+                      "node": "api-service"
+                    },
+                    "destination": {
+                      "node": "app-cache"
+                    }
+                  }
+                }
+              }
+            },
+            "required": ["unique-id", "relationship-type"]
+          },
+          {
+            "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/relationship",
+            "type": "object",
+            "properties": {
+              "unique-id": {
+                "const": "api-to-queue"
+              },
+              "relationship-type": {
+                "const": {
+                  "connects": {
+                    "source": {
+                      "node": "api-service"
+                    },
+                    "destination": {
+                      "node": "message-queue"
+                    }
+                  }
+                }
+              }
+            },
+            "required": ["unique-id", "relationship-type"]
+          }
+        ]
+      }
+    }
+  },
+  "required": ["nodes", "relationships"]
+}

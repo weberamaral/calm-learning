@@ -1,0 +1,69 @@
+{
+  "nodes": [
+    {
+      "unique-id": "web-frontend",
+      "node-type": "webclient",
+      "name": "Web Frontend",
+      "description": "Delivers the web user interface and sends user requests to the API service."
+    },
+    {
+      "unique-id": "api-service",
+      "node-type": "service",
+      "name": "API Service",
+      "description": "Handles application requests over HTTPS and reads or writes application data in the database.",
+      "interfaces": [
+        {
+          "unique-id": "api-service-https",
+          "protocol": "HTTPS",
+          "host": "api-service.internal",
+          "port": 443
+        }
+      ]
+    },
+    {
+      "unique-id": "app-database",
+      "node-type": "database",
+      "name": "Application Database",
+      "description": "Persists the application data used by the API service.",
+      "interfaces": [
+        {
+          "unique-id": "app-database-postgresql",
+          "protocol": "JDBC",
+          "host": "app-database.internal",
+          "port": 5432
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "frontend-to-api",
+      "description": "The web frontend sends HTTPS requests to the API service and receives responses.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "web-frontend"
+          },
+          "destination": {
+            "node": "api-service"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "api-to-database",
+      "description": "The API service reads and writes application data in the PostgreSQL database.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "api-service"
+          },
+          "destination": {
+            "node": "app-database"
+          }
+        }
+      }
+    }
+  ],
+  "$schema": "https://example.com/patterns/web-app-pattern.json"
+}
