@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/standards/company-relationship-standard.json",
+  "title": "Company Relationship Standard",
+  "allOf": [
+    {
+      "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/relationship"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "dataClassification": {
+          "type": "string",
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "restricted"
+          ],
+          "description": "The highest classification of data exchanged through this relationship."
+        },
+        "encrypted": {
+          "type": "boolean",
+          "description": "Whether data exchanged through this relationship is encrypted in transit."
+        }
+      },
+      "required": [
+        "dataClassification",
+        "encrypted"
+      ]
+    }
+  ]
+}
