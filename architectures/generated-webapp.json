@@ -4,13 +4,19 @@
       "unique-id": "web-frontend",
       "node-type": "webclient",
       "name": "Web Frontend",
-      "description": "Delivers the web user interface and sends user requests to the API service."
+      "description": "Delivers the web user interface and sends user requests to the API service.",
+      "costCenter": "CC-1001",
+      "owner": "frontend-team",
+      "environment": "production"
     },
     {
       "unique-id": "api-service",
       "node-type": "service",
       "name": "API Service",
       "description": "Handles application requests over HTTPS and reads or writes application data in the database.",
+      "costCenter": "CC-2001",
+      "owner": "backend-team",
+      "environment": "production",
       "interfaces": [
         {
           "unique-id": "api-service-https",
@@ -25,6 +31,9 @@
       "node-type": "database",
       "name": "Application Database",
       "description": "Persists the application data used by the API service.",
+      "costCenter": "CC-3001",
+      "owner": "data-team",
+      "environment": "production",
       "interfaces": [
         {
           "unique-id": "app-database-postgresql",
@@ -39,6 +48,8 @@
     {
       "unique-id": "frontend-to-api",
       "description": "The web frontend sends HTTPS requests to the API service and receives responses.",
+      "dataClassification": "internal",
+      "encrypted": true,
       "relationship-type": {
         "connects": {
           "source": {
@@ -53,6 +64,8 @@
     {
       "unique-id": "api-to-database",
       "description": "The API service reads and writes application data in the PostgreSQL database.",
+      "dataClassification": "confidential",
+      "encrypted": true,
       "relationship-type": {
         "connects": {
           "source": {

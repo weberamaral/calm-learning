@@ -1,0 +1,27 @@
+# .github/workflows/calm-validate.yml
+name: CALM Multi-Pattern Validation
+
+on: [push, pull_request]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install -g @finos/calm-cli
+
+      - name: Validate Structure
+        run: |
+          calm validate \
+            -p patterns/web-app-pattern.json \
+            -a architectures/generated-webapp.json
+
+      - name: Validate Standards Compliance
+        run: |
+          calm validate \
+            -p patterns/company-base-pattern.json \
+            -a architectures/generated-webapp.json \
+            -u url-mapping.json
